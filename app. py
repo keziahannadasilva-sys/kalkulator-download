@@ -1,0 +1,83 @@
+import streamlit as st
+import math
+
+# Konfigurasi Halaman
+st.set_page_config(
+    page_title="Kalkulator Kecepatan Unduh",
+    page_icon="⚡",
+    layout="centered"
+)
+
+st.title("⚡ Kalkulator Estimasi Unduh Berkas")
+st.write("Hitung berapa lama waktu download file berdasarkan kecepatan internet kamu (Mbps).")
+
+# --- Sidebar Info ---
+with st.sidebar:
+    st.header("Cara Hitung")
+    st.markdown("""
+    Rumus: `Waktu = Ukuran File / Kecepatan`
+
+    1 Mbps = 0.125 MB/detik
+
+    Contoh:
+    File 1 GB (1024 MB) dengan kecepatan 20 Mbps (2.5 MB/detik) = butuh sekitar 6 menit 49 detik.
+    """)
+    st.info("Catatan: Ini kecepatan ideal. Kecepatan asli biasanya 10-20% lebih lambat karena overhead jaringan.")
+
+# --- Input Utama ---
+col1, col2 = st.columns(2)
+
+with col1:
+    file_size = st.number_input("Ukuran File", min_value=0.1, value=1000.0, step=0.1)
+
+with col2:
+    file_unit = st.selectbox("Satuan File", ["MB", "GB", "KB", "TB"])
+    
+speed = st.number_input("Kecepatan Internet (Mbps)", min_value=0.1, value=20.0, step=1.0, help="Cek kecepatanmu di fast.com atau speedtest.net")
+
+# Tombol Hitung
+if st.button("Hitung Estimasi", type="primary", use_container_width=True):
+    
+    # 1. Konversi semua ukuran file ke Megabit (Mb) agar sama dengan Mbps
+    unit_to_mb = {
+        "KB": 1/1024,
+        "MB": 1,
+        "GB": 1024,
+        "TB": 1024*1024
+    }
+    
+    size_in_mb = file_size * unit_to_mb[file_unit]
+    size_in_megabit = size_in_mb * 8  # 1 Byte = 8 bit
+    
+    # 2. Hitung waktu dalam detik
+    # Waktu (detik) = Total Megabit / Mbps
+    total_detik = size_in_megabit / speed
+    
+    # 3. Format waktu jadi jam, menit, detik
+    jam = int(total_detik // 3600)
+    sisa = total_detik % 3600
+    menit = int(sisa // 60)
+    detik = int(sisa % 60)
+    
+    # Tampilkan Hasil
+    st.success("Hasil Estimasi:")
+    
+    col_a, col_b, col_c = st.columns(3)
+    col_a.metric("Ukuran File", f"{file_size} {file_unit}")
+    col_b.metric("Kecepatan", f"{speed} Mbps")
+    col_c.metric("Sama dengan", f"{speed/8:.2f} MB/detik")
+
+    if jam > 0:
+        st.markdown(f"### ⏳ Estimasi Waktu: {jam} Jam {menit} Menit {detik} Detik")
+    elif menit > 0:
+        st.markdown(f"### ⏳ Estimasi Waktu: {menit} Menit {detik} Detik")
+    else:
+        st.markdown(f"### ⏳ Estimasi Waktu: {detik} Detik")
+    
+    st.progress(min(int((total_detik % 60) / 60 * 100) if menit==0 else 100, 100))
+    
+    st.caption(f"Total {total_detik:.2f} detik atau {total_detik/60:.2f} menit.")
+
+# Footer
+st.markdown("---")
+st.markdown("Dibuat untuk tugas Pengantar Teknologi Informasi")
